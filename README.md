@@ -37,24 +37,23 @@ Elle facilite la gestion des ouvrages, des adhérents et des prêts grâce à un
 
 ## Structure du projet
 
-```text
 bibliotech-web-/
 ├── config/
 │   └── db.php
 ├── includes/
 │   └── auth.php
+├── repositories/
+│   ├── ouvrageRepository.php
+│   ├── pretRepository.php
+│   └── adherentRepository.php
 ├── public/
 │   ├── index.php
 │   ├── login.php
-│   ├── logout.php
 │   ├── ouvrages.php
 │   ├── prets.php
 │   └── style.css
-├── Dockerfile
 ├── docker-compose.yml
-├── schema.sql
 └── README.md
-```
 
 ## Lancement du projet
 

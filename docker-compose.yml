@@ -23,6 +23,7 @@ services:
       - ./public:/var/www/html
       - ./config:/var/www/config
       - ./includes:/var/www/includes
+      - ./repositories:/var/www/repositories
     environment:
       DB_HOST: db
       DB_NAME: mediatheque
