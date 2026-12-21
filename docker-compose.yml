@@ -2,11 +2,10 @@
 services:
   db:
     image: postgres:18
-    restart: unless-stopped
     environment:
       POSTGRES_DB: mediatheque
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -19,19 +18,17 @@ services:
     build: .
     ports:
       - "8082:80"
-    volumes:
-      - ./public:/var/www/html
-      - ./config:/var/www/config
-      - ./includes:/var/www/includes
-      - ./repositories:/var/www/repositories
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       DB_HOST: db
       DB_NAME: mediatheque
       DB_USER: postgres
-      DB_PASSWORD: ${DB_PASSWORD}
-    depends_on:
-      db:
-        condition: service_healthy
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./public:/var/www/html
+      - ./config:/var/www/config
 
 volumes:
   postgres_data:
