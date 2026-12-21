@@ -4,19 +4,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BiblioTech - Accueil</title>
+    <title>Connexion - BiblioTech</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="login-page">
 
-    <?php require __DIR__ . '/header.php'; ?>
+    <div class="login-container">
+        <h1>BiblioTech</h1>
+        <p>Connexion à votre espace</p>
 
-    <h1>Bienvenue sur BiblioTech</h1>
+        <form action="login.php" method="POST">
+            <label for="email">Adresse email</label>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Votre email"
+                required
+            >
 
-    <p>Application de gestion de médiathèque.</p>
+            <label for="password">Mot de passe</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Votre mot de passe"
+                required
+            >
 
-    <h2>Tableau de bord</h2>
-
-    <p>Gérez vos ouvrages et vos prêts facilement.</p>
+            <button type="submit">Se connecter</button>
+        </form>
+    </div>
 
 </body>
 </html>
