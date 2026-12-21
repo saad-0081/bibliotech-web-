@@ -8,7 +8,7 @@ requireLogin();
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>BiblioTech - Prêts</title>
+    <title>BiblioTech - Prets</title>
 </head>
 <body>
     <h1>Gestion des prêts</h1>
