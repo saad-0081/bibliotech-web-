@@ -1,18 +1,13 @@
 <?php
-require_once '/var/www/includes/auth.php';
-requireLogin();
-?>
+require_once '/var/www/config/db.php';
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>BiblioTech - Ouvrages</title>
-</head>
-<body>
-    <h1>Catalogue des ouvrages</h1>
-    <p>Bienvenue dans le catalogue BiblioTech.</p>
+function getAllOuvrages(): array
+{
+    global $pdo;
 
-    <a href="/index.php">Retour à l'accueil</a>
-</body>
-</html>
+    $stmt = $pdo->query(
+        "SELECT * FROM ouvrage ORDER BY titre ASC"
+    );
+
+    return $stmt->fetchAll();
+}

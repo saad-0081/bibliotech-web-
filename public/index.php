@@ -1,7 +1,8 @@
 <?php
 require_once '/var/www/includes/auth.php';
-requireLogin();
+ require '/var/www/includes/header.php';
 
+requireLogin();
 $nom = htmlspecialchars($_SESSION['nom'], ENT_QUOTES, 'UTF-8');
 ?>
 
