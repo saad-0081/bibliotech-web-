@@ -7,7 +7,6 @@ if (!isset($_SESSION['user_id'])) {
 }
 ?>
 
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -16,12 +15,15 @@ if (!isset($_SESSION['user_id'])) {
     <title>Accueil - BiblioTech</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body class="dashboard-page">
 
     <?php require 'header.php'; ?>
 
     <main class="dashboard">
+
         <h1>Bienvenue sur BiblioTech</h1>
+        
         <p>Application de gestion de médiathèque.</p>
 
         <h2>Tableau de bord</h2>
@@ -47,6 +49,7 @@ if (!isset($_SESSION['user_id'])) {
             </div>
 
         </div>
+
     </main>
 
 </body>
