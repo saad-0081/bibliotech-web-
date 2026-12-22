@@ -1,5 +1,9 @@
 <?php
 session_start();
+if (isset($_SESSION['user_id'])) {
+    header('Location: index.php');
+    exit;
+}
 require_once '/var/www/config/db.php';
 
 $erreur = '';
@@ -18,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $erreur = "Identifiants incorrects";
+    $erreur = "email or mode passe incorretct";
 }
 ?>
 
