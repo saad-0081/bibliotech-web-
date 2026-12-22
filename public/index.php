@@ -1,4 +1,22 @@
 
+<?php
+require_once '/var/www/config/db.php';
+
+$erreur = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $stmt = $pdo->prepare("SELECT * FROM utilisateur WHERE email = ?");
+    $stmt->execute([$_POST['email']]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($user && password_verify($_POST['password'], $user['mot_de_passe'])) {
+        echo "Connexion réussie";
+    } else {
+        $erreur = "Identifiants incorrects";
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -12,6 +30,9 @@
     <div class="login-container">
         <h1>BiblioTech</h1>
         <p>Connexion à votre espace</p>
+        <?php if ($erreur !== ''): ?>
+    <p class="erreur"><?= htmlspecialchars($erreur) ?></p>
+         <?php endif; ?> 
 
         <form action="login.php" method="POST">
             <label for="email">Adresse email</label>
