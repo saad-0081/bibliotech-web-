@@ -1,7 +1,9 @@
 <?php
 
 function getOuvrages($pdo) {
-    return $pdo->query("SELECT * FROM ouvrage")->fetchAll();
+    $stmt = $pdo->prepare("SELECT * FROM ouvrage");
+    $stmt->execute();
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function getPrets($pdo) {
