@@ -2,7 +2,7 @@
 session_start();
 require_once '/var/www/config/db.php';
 
-$erreur = $succes = '';
+$erreur = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt = $pdo->prepare("SELECT * FROM utilisateur WHERE email = ?");
@@ -13,16 +13,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user['id_utilisateur'];
         $_SESSION['role'] = $user['role'];
+
         header('Location: index.php');
         exit;
     }
 
     $erreur = "Identifiants incorrects";
 }
-?><!DOCTYPE html>
+?>
+
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion - BiblioTech</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -30,15 +34,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="login-container">
         <h1>BiblioTech</h1>
+        <p>Connexion à votre espace</p>
 
-        <p class="erreur"><?= htmlspecialchars($erreur) ?></p>
+        <?php if ($erreur !== ''): ?>
+            <p class="erreur"><?= htmlspecialchars($erreur) ?></p>
+        <?php endif; ?>
 
         <form method="POST">
-            <label>Email</label>
-            <input type="email" name="email" required>
+            <label for="email">Adresse email</label>
+            <input type="email" id="email" name="email" required>
 
-            <label>Mot de passe</label>
-            <input type="password" name="password" required>
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" name="password" required>
 
             <button type="submit">Se connecter</button>
         </form>
