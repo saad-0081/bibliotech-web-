@@ -4,7 +4,7 @@ if (isset($_SESSION['user_id'])) {
     header('Location: index.php');
     exit;
 }
-require_once '/var/www/config/db.php';
+require_once '../config/db.php';
 
 $erreur = '';
 

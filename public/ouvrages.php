@@ -6,8 +6,8 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-require_once '/var/www/config/db.php';
-require_once '/var/www/data/fonctions.php';
+require_once '../config/db.php';
+require_once '../data/fonctions.php';
 
 $recherche = trim($_GET['recherche'] ?? '');
 $ouvrages = getOuvrages($pdo, $recherche);
@@ -35,7 +35,10 @@ $ouvrages = getOuvrages($pdo, $recherche);
 
     <button type="submit">Rechercher</button>
        <a href="ouvrages.php">Réinitialiser</a>
-         </form>       
+         </form> 
+         <?php if (empty($ouvrages)): ?>
+    <p class="no-result">pas trouve.</p>
+     <?php endif; ?>      
     <table>
         <thead>
             <tr>

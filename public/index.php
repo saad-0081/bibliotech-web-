@@ -24,7 +24,7 @@ if (!isset($_SESSION['user_id'])) {
 
         <h1>Bienvenue sur BiblioTech</h1>
         
-        <p>Application de gestion de médiathèque.</p>
+        <p>Application de gestion de mediatheque.</p>
 
         <h2>Tableau de bord</h2>
 
@@ -32,19 +32,19 @@ if (!isset($_SESSION['user_id'])) {
 
             <div class="dashboard-card">
                 <h2>Ouvrages</h2>
-                <p>Gérer les livres</p>
+                <p>Gerer les livres</p>
                 <a href="ouvrages.php">Consulter</a>
             </div>
 
             <div class="dashboard-card">
-                <h2>Prêts</h2>
-                <p>Gérer les emprunts</p>
+                <h2>Pret</h2>
+                <p>Gerer les emprunts</p>
                 <a href="pret.php">Consulter</a>
             </div>
 
             <div class="dashboard-card">
-                <h2>Adhérents</h2>
-                <p>Gérer les membres</p>
+                <h2>Adherents</h2>
+                <p>Gerer les membres</p>
                 <a href="adherents.php">Consulter</a>
             </div>
 
