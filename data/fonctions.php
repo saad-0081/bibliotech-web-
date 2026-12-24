@@ -25,3 +25,52 @@ function getCategories($pdo) {
     $stmt->execute();
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+function ajouterOuvrage($pdo, $titre, $auteur, $isbn,
+                        $annee, $nb_exemplaires, $categories) {
+
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare("
+            INSERT INTO ouvrage
+            (titre, auteur, isbn, annee_publication, nb_exemplaires)
+            VALUES
+            (:titre, :auteur, :isbn, :annee, :exemplaires)
+            RETURNING id_ouvrage
+        ");
+
+        $stmt->execute([
+            'titre' => $titre,
+            'auteur' => $auteur,
+            'isbn' => $isbn,
+            'annee' => $annee,
+            'exemplaires' => $nb_exemplaires
+        ]);
+
+        $id_ouvrage = $stmt->fetchColumn();
+
+        // Ajouter les categories
+        $stmt = $pdo->prepare("
+            INSERT INTO ouvrage_categorie
+            (id_ouvrage, id_categorie)
+            VALUES (:ouvrage, :categorie)
+        ");
+
+        foreach (array_unique($categories) as $id_categorie) {
+            $stmt->execute([
+                'ouvrage' => $id_ouvrage,
+                'categorie' => $id_categorie
+            ]);
+        }
+
+        $pdo->commit();
+
+    } catch (PDOException $e) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        throw $e;
+    }
+}

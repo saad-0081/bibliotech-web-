@@ -106,8 +106,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($erreurs)) {
-        $message = "Les donnees sont valides.";
+
+    try {
+
+        ajouterOuvrage(
+            $pdo,
+            $titre,
+            $auteur,
+            $isbn,
+            $annee,
+            $nb_exemplaires,
+            $categoriesChoisies
+        );
+
+        $message = "Ouvrage ajoute avec succes.";
+
+    } catch (PDOException $e) {
+
+        if ($e->getCode() === '23505') {
+            $erreurs[] = "Cet ISBN existe deja.";
+        } else {
+            error_log($e->getMessage());
+            $erreurs[] = "Erreur lors de l'ajout de l'ouvrage.";
+        }
     }
+}
 }
 
 $recherche = trim(filter_var(
