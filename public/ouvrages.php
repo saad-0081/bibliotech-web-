@@ -8,7 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 
 require_once '../config/db.php';
 require_once '../data/fonctions.php';
-
+$categories = getCategories($pdo);
 $recherche = trim($_GET['recherche'] ?? '');
 $ouvrages = getOuvrages($pdo, $recherche);
 ?>
@@ -18,7 +18,7 @@ $ouvrages = getOuvrages($pdo, $recherche);
 <head>
     <meta charset="UTF-8">
     <title>Liste des ouvrages</title>
-    <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 
 <body class="dashboard-page">
@@ -38,7 +38,42 @@ $ouvrages = getOuvrages($pdo, $recherche);
          </form> 
          <?php if (empty($ouvrages)): ?>
     <p class="no-result">pas trouve.</p>
-     <?php endif; ?>      
+     <?php endif; ?> 
+     <h2>Ajouter un ouvrage</h2>
+
+<form method="POST" class="ouvrage-form">
+
+    <label>Titre </label>
+    <input type="text" name="titre" maxlength="200" required>
+
+    <label>Auteur </label>
+    <input type="text" name="auteur" maxlength="150" required>
+
+    <label>ISBN </label>
+    <input type="text" name="isbn" maxlength="20" required>
+
+    <label>Année de publication</label>
+    <input type="number" name="annee_publication">
+
+    <label>Nombre d'exemplaires </label>
+    <input type="number" name="nb_exemplaires"
+           min="0" value="1" required>
+
+    <label>Catégories </label>
+
+    <select name="categories[]" multiple required>
+        <?php foreach ($categories as $categorie): ?>
+
+            <option value="<?= htmlspecialchars($categorie['id_categorie']) ?>">
+                <?= htmlspecialchars($categorie['libelle']) ?>
+            </option>
+
+        <?php endforeach; ?>
+    </select>
+
+    <button type="submit">Ajouter</button>
+
+</form>     
     <table>
         <thead>
             <tr>
