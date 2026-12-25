@@ -351,3 +351,15 @@ tr:hover {
 .edit-btn:hover {
     background: #23486b;
 }
+.return-btn {
+    background: #0fd357;
+    color: rgb(255, 255, 255);
+    padding: 10px 15px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.return-btn:hover {
+    background: #15803d;
+}

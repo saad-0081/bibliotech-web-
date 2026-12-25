@@ -11,11 +11,18 @@ function getOuvrages($pdo, $recherche = '') {
 
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+function getPrets($pdo, $enCours = false) {
+    $sql = "SELECT p.*, a.nom, a.prenom, o.titre
+            FROM pret p
+            INNER JOIN adherent a ON p.id_adherent = a.id_adherent
+            INNER JOIN ouvrage o ON p.id_ouvrage = o.id_ouvrage";
 
-function getPrets($pdo) {
-    return $pdo->query("SELECT * FROM pret")->fetchAll();
+    if ($enCours) {
+        $sql .= " WHERE p.date_retour_reelle IS NULL";
+    }
+
+    return $pdo->query($sql . " ORDER BY p.id_pret DESC")->fetchAll(PDO::FETCH_ASSOC);
 }
-
 function getAdherents($pdo) {
     return $pdo->query("SELECT * FROM adherent")->fetchAll();
 }
@@ -85,4 +92,19 @@ function ajouterPret($pdo, $adherent, $ouvrage, $sortie, $retour) {
         VALUES (?, ?, ?, ?)");
 
     return $stmt->execute([$adherent, $ouvrage, $sortie, $retour]);
+}
+function getOuvrageById($pdo, $id) {
+    $stmt = $pdo->prepare("SELECT * FROM ouvrage WHERE id_ouvrage = ?");
+    $stmt->execute([$id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+function marquerRetour($pdo, $id) {
+    $stmt = $pdo->prepare("UPDATE pret
+        SET date_retour_reelle = CURRENT_DATE
+        WHERE id_pret = ?
+        AND date_retour_reelle IS NULL
+        AND date_sortie <= CURRENT_DATE");
+
+    $stmt->execute([$id]);
+    return $stmt->rowCount() > 0;
 }
