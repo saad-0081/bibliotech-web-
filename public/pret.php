@@ -177,7 +177,7 @@ $prets = getPrets($pdo, !$historique);
                 <td><?= htmlspecialchars($p['titre']) ?></td>
                 <td><?= htmlspecialchars($p['date_sortie']) ?></td>
                 <td><?= htmlspecialchars($p['date_retour_prevue']) ?></td>
-                <td><?= htmlspecialchars($p['date_retour_reelle'] ?? 'Non retourné') ?></td>
+                <td><?= htmlspecialchars($p['date_retour_reelle'] ?? 'Non retourne') ?></td>
 
                 <td>
                     <?php if (!$p['date_retour_reelle']): ?>
@@ -198,7 +198,7 @@ $prets = getPrets($pdo, !$historique);
                         </form>
 
                     <?php else: ?>
-                        Retourné
+                        Retourne
                     <?php endif; ?>
                 </td>
             </tr>
