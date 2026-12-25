@@ -8,6 +8,38 @@ if (!isset($_SESSION['user_id'])) {
 
 require_once '../config/db.php';
 require_once '../data/fonctions.php';
+$_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+
+$erreur = '';
+$message = $_SESSION['message_pret'] ?? '';
+unset($_SESSION['message_pret']);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    $token = $_POST['csrf_token'] ?? '';
+    $adherent = filter_input(INPUT_POST, 'id_adherent', FILTER_VALIDATE_INT);
+    $ouvrage = filter_input(INPUT_POST, 'id_ouvrage', FILTER_VALIDATE_INT);
+    $sortie = (string) filter_input(INPUT_POST, 'date_sortie');
+    $retour = (string) filter_input(INPUT_POST, 'date_retour_prevue');
+
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        $erreur = "Formulaire invalide.";
+    } elseif ($adherent <= 0 || $ouvrage <= 0 || !$sortie || !$retour || $retour < $sortie) {
+        $erreur = "Veuillez vérifier les informations du prêt.";
+    } else {
+        try {
+            ajouterPret($pdo, $adherent, $ouvrage, $sortie, $retour);
+
+            $_SESSION['message_pret'] = "Prêt enregistré avec succès.";
+            header('Location: pret.php', true, 303);
+            exit;
+
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            $erreur = "Impossible d'enregistrer le prêt.";
+        }
+    }
+}
 
 $adherents = getAdherents($pdo);
 $ouvrages = getOuvrages($pdo);
@@ -31,7 +63,13 @@ $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 <main class="dashboard">
 
     <h1>Gestion des prêts</h1>
+<?php if ($message): ?>
+    <div class="success"><?= htmlspecialchars($message) ?></div>
+<?php endif; ?>
 
+<?php if ($erreur): ?>
+    <div class="erreurs"><?= htmlspecialchars($erreur) ?></div>
+<?php endif; ?>
     <h2>Enregistrer un prêt</h2>
 
     <form method="POST" class="ouvrage-form">
