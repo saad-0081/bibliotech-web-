@@ -11,7 +11,9 @@ VALUES
 ('Fassi', 'Hamza', 'hamza@example.com', '0600000007'),
 ('Rami', 'Aya', 'aya@example.com', '0600000008'),
 ('Naciri', 'Mehdi', 'mehdi@example.com', '0600000009'),
-('Ziani', 'Lina', 'lina@example.com', '0600000010');
+('Ziani', 'Lina', 'lina@example.com', '0600000010')
+ON CONFLICT (email) DO NOTHING;
+
 
 INSERT INTO ouvrage
 (titre, auteur, isbn, annee_publication, nb_exemplaires)
@@ -35,7 +37,9 @@ VALUES
 ('L Alchimiste', 'Paulo Coelho', 'TEST017', 1988, 4),
 ('Les Fleurs du mal', 'Charles Baudelaire', 'TEST018', 1857, 2),
 ('SQL pour debutants', 'Auteur fictif', 'TEST019', 2024, 5),
-('Apprendre Python', 'Auteur fictif', 'TEST020', 2025, 4);
+('Apprendre Python', 'Auteur fictif', 'TEST020', 2025, 4)
+ON CONFLICT (isbn) DO NOTHING;
+
 
 INSERT INTO categorie (libelle, description)
 VALUES
@@ -43,36 +47,79 @@ VALUES
 ('Theatre', 'Pieces de theatre'),
 ('Informatique', 'Programmation et bases de donnees'),
 ('Poesie', 'Recueils de poemes'),
-('Classique', 'Ouvrages classiques');
+('Classique', 'Ouvrages classiques')
+ON CONFLICT (libelle) DO NOTHING;
 
-INSERT INTO ouvrage_categorie
-(id_ouvrage, id_categorie)
-VALUES
-(1,1), (1,5), (2,1), (2,5),
-(3,1), (4,1), (5,1), (6,5),
-(7,1), (8,2), (9,2), (10,2),
-(11,1), (12,1), (13,1), (14,2),
-(15,1), (16,1), (17,1), (18,4),
-(19,3), (20,3);
+
+INSERT INTO ouvrage_categorie (id_ouvrage, id_categorie)
+SELECT o.id_ouvrage, c.id_categorie
+FROM ouvrage o
+CROSS JOIN categorie c
+WHERE (o.isbn, c.libelle) IN (
+    ('TEST001', 'Roman'),
+    ('TEST001', 'Classique'),
+    ('TEST002', 'Roman'),
+    ('TEST002', 'Classique'),
+    ('TEST003', 'Roman'),
+    ('TEST004', 'Roman'),
+    ('TEST005', 'Roman'),
+    ('TEST006', 'Classique'),
+    ('TEST007', 'Roman'),
+    ('TEST008', 'Theatre'),
+    ('TEST009', 'Theatre'),
+    ('TEST010', 'Theatre'),
+    ('TEST011', 'Roman'),
+    ('TEST012', 'Roman'),
+    ('TEST013', 'Roman'),
+    ('TEST014', 'Theatre'),
+    ('TEST015', 'Roman'),
+    ('TEST016', 'Roman'),
+    ('TEST017', 'Roman'),
+    ('TEST018', 'Poesie'),
+    ('TEST019', 'Informatique'),
+    ('TEST020', 'Informatique')
+)
+ON CONFLICT DO NOTHING;
+
 
 INSERT INTO pret
 (id_adherent, id_ouvrage, date_sortie,
  date_retour_prevue, date_retour_reelle)
-VALUES
-(1,1,'2026-12-01','2026-12-15',NULL),
-(2,2,'2026-12-02','2026-12-16',NULL),
-(3,3,'2026-12-03','2026-12-17',NULL),
-(4,4,'2026-12-04','2026-12-18',NULL),
-(5,5,'2026-12-05','2026-12-19',NULL),
-(6,6,'2026-12-01','2026-12-15','2026-12-10'),
-(7,7,'2026-12-02','2026-12-16','2026-12-12'),
-(8,8,'2026-12-03','2026-12-17',NULL),
-(9,9,'2026-12-04','2026-12-18',NULL),
-(10,10,'2026-12-05','2026-12-19',NULL),
-(1,11,'2026-11-01','2026-11-15',NULL),
-(2,12,'2026-11-02','2026-11-16',NULL),
-(3,13,'2026-11-03','2026-11-17','2026-11-12'),
-(4,14,'2026-11-04','2026-11-18',NULL),
-(5,15,'2026-11-05','2026-11-19',NULL);
+
+SELECT a.id_adherent,
+       o.id_ouvrage,
+       v.sortie::DATE,
+       v.retour_prevu::DATE,
+       v.retour_reel::DATE
+
+FROM (
+    VALUES
+    ('yassine@example.com','TEST001','2026-12-01','2026-12-15',NULL),
+    ('sara@example.com','TEST002','2026-12-02','2026-12-16',NULL),
+    ('omar@example.com','TEST003','2026-12-03','2026-12-17',NULL),
+    ('salma@example.com','TEST004','2026-12-04','2026-12-18',NULL),
+    ('adam@example.com','TEST005','2026-12-05','2026-12-19',NULL),
+    ('imane@example.com','TEST006','2026-12-01','2026-12-15','2026-12-10'),
+    ('hamza@example.com','TEST007','2026-12-02','2026-12-16','2026-12-12'),
+    ('aya@example.com','TEST008','2026-12-03','2026-12-17',NULL),
+    ('mehdi@example.com','TEST009','2026-12-04','2026-12-18',NULL),
+    ('lina@example.com','TEST010','2026-12-05','2026-12-19',NULL),
+    ('yassine@example.com','TEST011','2026-11-01','2026-11-15',NULL),
+    ('sara@example.com','TEST012','2026-11-02','2026-11-16',NULL),
+    ('omar@example.com','TEST013','2026-11-03','2026-11-17','2026-11-12'),
+    ('salma@example.com','TEST014','2026-11-04','2026-11-18',NULL),
+    ('adam@example.com','TEST015','2026-11-05','2026-11-19',NULL)
+
+) AS v(email, isbn, sortie, retour_prevu, retour_reel)
+
+INNER JOIN adherent a ON a.email = v.email
+INNER JOIN ouvrage o ON o.isbn = v.isbn
+
+WHERE NOT EXISTS (
+    SELECT 1 FROM pret p
+    WHERE p.id_adherent = a.id_adherent
+    AND p.id_ouvrage = o.id_ouvrage
+    AND p.date_sortie = v.sortie::DATE
+);
 
 COMMIT;

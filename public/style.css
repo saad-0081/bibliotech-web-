@@ -326,3 +326,28 @@ tr:hover {
 .ouvrage-form small {
     color: #345f89;
 }
+.delete-btn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.delete-btn:hover {
+    background: #b91c1c;
+}
+.edit-btn {
+    display: inline-block;
+    background: #345f89;
+    color: white;
+    padding: 10px 15px;
+    border-radius: 6px;
+    text-decoration: none;
+    margin-bottom: 5px;
+}
+
+.edit-btn:hover {
+    background: #23486b;
+}

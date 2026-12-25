@@ -49,7 +49,6 @@ function ajouterOuvrage($pdo, $titre, $auteur, $isbn,
 
         $id_ouvrage = $stmt->fetchColumn();
 
-        // Ajouter les categories
         $stmt = $pdo->prepare("
             INSERT INTO ouvrage_categorie
             (id_ouvrage, id_categorie)
@@ -71,6 +70,53 @@ function ajouterOuvrage($pdo, $titre, $auteur, $isbn,
             $pdo->rollBack();
         }
 
+        throw $e;
+    }
+}
+function supprimerOuvrage($pdo, $id) {
+    $stmt = $pdo->prepare("DELETE FROM ouvrage WHERE id_ouvrage = ?");
+    $stmt->execute([$id]);
+
+    return $stmt->rowCount() > 0;
+}
+
+function getOuvrageById($pdo, $id) {
+    $stmt = $pdo->prepare("SELECT * FROM ouvrage WHERE id_ouvrage = ?");
+    $stmt->execute([$id]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
+function modifierOuvrage($pdo, $id, $titre, $auteur, $isbn, $annee, $nb, $categories) {
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare("UPDATE ouvrage SET titre = ?, auteur = ?,
+            isbn = ?, annee_publication = ?, nb_exemplaires = ?
+            WHERE id_ouvrage = ?");
+
+        $stmt->execute([$titre, $auteur, $isbn, $annee, $nb, $id]);
+
+        if (!$stmt->rowCount()) {
+            $pdo->rollBack();
+            return false;
+        }
+
+        $stmt = $pdo->prepare("DELETE FROM ouvrage_categorie WHERE id_ouvrage = ?");
+        $stmt->execute([$id]);
+
+        $stmt = $pdo->prepare("INSERT INTO ouvrage_categorie VALUES (?, ?)");
+
+        foreach (array_unique($categories) as $categorie) {
+            $stmt->execute([$id, $categorie]);
+        }
+
+        $pdo->commit();
+        return true;
+
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $e;
     }
 }

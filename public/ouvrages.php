@@ -9,147 +9,143 @@ if (!isset($_SESSION['user_id'])) {
 require_once '../config/db.php';
 require_once '../data/fonctions.php';
 
+function h($valeur) {
+    return htmlspecialchars((string)$valeur, ENT_QUOTES, 'UTF-8');
+}
+
 $erreurs = [];
+$message = $_SESSION['message'] ?? '';
+
+if (isset($_SESSION['erreur'])) {
+    $erreurs[] = $_SESSION['erreur'];
+}
+
+unset($_SESSION['message'], $_SESSION['erreur']);
+
+$_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+
 $categories = getCategories($pdo);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
 
-    $titre = trim(filter_var(
-        $_POST['titre'] ?? '',
-        FILTER_UNSAFE_RAW,
-        FILTER_REQUIRE_SCALAR
-    ) ?: '');
+$idBrut = $post
+    ? ($_POST['id_modification'] ?? null)
+    : ($_GET['modifier'] ?? null);
 
-    $auteur = trim(filter_var(
-        $_POST['auteur'] ?? '',
-        FILTER_UNSAFE_RAW,
-        FILTER_REQUIRE_SCALAR
-    ) ?: '');
+$idEdition = filter_var($idBrut, FILTER_VALIDATE_INT);
 
-    $isbn = trim(filter_var(
-        $_POST['isbn'] ?? '',
-        FILTER_UNSAFE_RAW,
-        FILTER_REQUIRE_SCALAR
-    ) ?: '');
+$edition = $idEdition > 0 ? getOuvrageById($pdo, $idEdition) : null;
+$categoriesEdition = [];
 
-    $annee = $_POST['annee_publication'] ?? '';
-    $categoriesChoisies = $_POST['categories'] ?? [];
+if ($idBrut !== null && !$edition) {
+    $erreurs[] = "Ouvrage introuvable.";
+}
 
-    $nb_exemplaires = filter_var(
-        $_POST['nb_exemplaires'] ?? '',
-        FILTER_VALIDATE_INT,
-        ['options' => [
-            'min_range' => 0,
-            'max_range' => 2147483647
-        ]]
-    );
+if ($edition) {
+    $stmt = $pdo->prepare("SELECT id_categorie FROM ouvrage_categorie
+                           WHERE id_ouvrage = ?");
+    $stmt->execute([$idEdition]);
+    $categoriesEdition = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
 
-    if ($titre === '' || strlen($titre) > 200) {
-        $erreurs[] = "Titre invalide.";
+if ($post) {
+
+    $token = $_POST['csrf_token'] ?? '';
+
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        $_SESSION['erreur'] = "Formulaire invalide.";
+        header('Location: ouvrages.php', true, 303);
+        exit;
     }
 
-    if ($auteur === '' || strlen($auteur) > 150) {
-        $erreurs[] = "Auteur invalide.";
-    }
+    if (isset($_POST['supprimer'])) {
 
-    if (!preg_match('/^([0-9]{9}[0-9X]|[0-9]{13})$/', $isbn)) {
-        $erreurs[] = "ISBN invalide.";
-    }
+        $id = filter_var($_POST['id_ouvrage'] ?? '', FILTER_VALIDATE_INT);
 
-    if ($annee !== '') {
-
-        $annee = filter_var(
-            $annee,
-            FILTER_VALIDATE_INT,
-            ['options' => [
-                'min_range' => 1,
-                'max_range' => (int) date('Y')
-            ]]
-        );
-
-        if ($annee === false) {
-            $erreurs[] = "Annee de publication invalide.";
-        }
-
-    } else {
-        $annee = null;
-    }
-
-    if ($nb_exemplaires === false) {
-        $erreurs[] = "Nombre d'exemplaires invalide.";
-    }
-
-    if (!is_array($categoriesChoisies) || empty($categoriesChoisies)) {
-
-        $erreurs[] = "Selectionnez au moins une categorie.";
-
-    } else {
-
-        $idsValides = array_map(
-            'intval',
-            array_column($categories, 'id_categorie')
-        );
-
-        foreach ($categoriesChoisies as $id) {
-
-            $id = filter_var(
-                $id,
-                FILTER_VALIDATE_INT,
-                ['options' => ['min_range' => 1]]
-            );
-
-            if ($id === false || !in_array($id, $idsValides, true)) {
-                $erreurs[] = "Categorie invalide.";
-                break;
+        try {
+            if ($id > 0 && supprimerOuvrage($pdo, $id)) {
+                $_SESSION['message'] = "Ouvrage supprimé avec succès.";
+            } else {
+                $_SESSION['erreur'] = "Ouvrage introuvable.";
             }
-        }
-    }
-
-    if (empty($erreurs)) {
-
-    try {
-
-        ajouterOuvrage(
-            $pdo,
-            $titre,
-            $auteur,
-            $isbn,
-            $annee,
-            $nb_exemplaires,
-            $categoriesChoisies
-        );
-
-        $message = "Ouvrage ajoute avec succes.";
-
-    } catch (PDOException $e) {
-
-        if ($e->getCode() === '23505') {
-            $erreurs[] = "Cet ISBN existe deja.";
-        } else {
+        } catch (PDOException $e) {
             error_log($e->getMessage());
-            $erreurs[] = "Erreur lors de l'ajout de l'ouvrage.";
+            $_SESSION['erreur'] = "Suppression impossible.";
+        }
+
+        header('Location: ouvrages.php', true, 303);
+        exit;
+    }
+
+    $titre = trim((string)filter_input(INPUT_POST, 'titre'));
+    $auteur = trim((string)filter_input(INPUT_POST, 'auteur'));
+    $isbn = trim((string)filter_input(INPUT_POST, 'isbn'));
+    $annee = $_POST['annee_publication'] ?? '';
+    $nb = filter_var($_POST['nb_exemplaires'] ?? '', FILTER_VALIDATE_INT);
+
+    $choix = filter_input(INPUT_POST, 'categories',
+        FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY);
+
+    $annee = $annee === '' ? null : filter_var($annee, FILTER_VALIDATE_INT);
+
+    if ($titre === '' || strlen($titre) > 200)
+        $erreurs[] = "Titre invalide.";
+
+    if ($auteur === '' || strlen($auteur) > 150)
+        $erreurs[] = "Auteur invalide.";
+
+    if (!preg_match('/^([0-9]{9}[0-9X]|[0-9]{13})$/', $isbn)
+        && !($edition && $isbn === $edition['isbn']))
+        $erreurs[] = "ISBN invalide.";
+
+    if ($annee !== null && ($annee === false || $annee < 1 || $annee > date('Y')))
+        $erreurs[] = "Année invalide.";
+
+    if ($nb === false || $nb < 0 || $nb > 2147483647)
+        $erreurs[] = "Nombre d'exemplaires invalide.";
+
+    $idsValides = array_column($categories, 'id_categorie');
+
+    if (!is_array($choix) || !$choix || array_diff($choix, $idsValides))
+        $erreurs[] = "Catégories invalides.";
+
+    if (!$erreurs) {
+        try {
+            if ($edition) {
+                if (modifierOuvrage($pdo, $idEdition, $titre, $auteur,
+                    $isbn, $annee, $nb, $choix)) {
+                    $_SESSION['message'] = "Ouvrage modifié avec succès.";
+                } else {
+                    $_SESSION['erreur'] = "Ouvrage introuvable.";
+                }
+            } else {
+                ajouterOuvrage($pdo, $titre, $auteur, $isbn, $annee, $nb, $choix);
+                $_SESSION['message'] = "Ouvrage ajouté avec succès.";
+            }
+
+            header('Location: ouvrages.php', true, 303);
+            exit;
+
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            $erreurs[] = $e->getCode() === '23505'
+                ? "Cet ISBN existe déjà."
+                : "Enregistrement impossible.";
         }
     }
 }
-}
 
-$recherche = trim(filter_var(
-    $_GET['recherche'] ?? '',
-    FILTER_UNSAFE_RAW,
-    FILTER_REQUIRE_SCALAR
-) ?: '');
-
+$recherche = trim((string)filter_input(INPUT_GET, 'recherche'));
 $ouvrages = getOuvrages($pdo, $recherche);
 ?>
 
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liste des ouvrages</title>
-    <link rel="stylesheet" href="/style.css?v=3">
+    <title>Gestion des ouvrages</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body class="dashboard-page">
@@ -158,137 +154,86 @@ $ouvrages = getOuvrages($pdo, $recherche);
 
 <main class="dashboard">
 
-    <h1>Liste des ouvrages</h1>
+    <h1>Gestion des ouvrages</h1>
 
+    <?php if ($message): ?>
+        <div class="success"><?= h($message) ?></div>
+    <?php endif; ?>
+
+    <?php foreach ($erreurs as $erreur): ?>
+        <div class="erreurs"><?= h($erreur) ?></div>
+    <?php endforeach; ?>
 
     <form method="GET" class="search-form">
+        <input type="search" name="recherche"
+            placeholder="Rechercher par titre ou auteur"
+            value="<?= h($recherche) ?>">
 
-        <input type="search"
-               name="recherche"
-               placeholder="Rechercher par titre ou auteur"
-               value="<?= htmlspecialchars($recherche) ?>">
-
-        <button type="submit">Rechercher</button>
-
-        <a href="ouvrages.php">Reinitialiser</a>
-
+        <button>Rechercher</button>
+        <a href="ouvrages.php">Réinitialiser</a>
     </form>
 
-    <?php if (empty($ouvrages)): ?>
+    <h2><?= $edition ? 'Modifier un ouvrage' : 'Ajouter un ouvrage' ?></h2>
 
-        <p class="no-result">Aucun ouvrage trouve.</p>
+    <form method="POST" action="ouvrages.php" class="ouvrage-form">
 
-    <?php endif; ?>
+        <input type="hidden" name="csrf_token"
+            value="<?= h($_SESSION['csrf_token']) ?>">
 
-
-    <h2>Ajouter un ouvrage</h2>
-
-
-    <?php if (!empty($erreurs)): ?>
-
-        <div class="erreurs">
-
-            <?php foreach ($erreurs as $erreur): ?>
-
-                <p><?= htmlspecialchars($erreur) ?></p>
-
-            <?php endforeach; ?>
-
-        </div>
-
-    <?php endif; ?>
-
-
-
-    <?php if (isset($message)): ?>
-
-        <div class="success">
-            <?= htmlspecialchars($message) ?>
-        </div>
-
-    <?php endif; ?>
-
-
-
-    <form method="POST" class="ouvrage-form">
+        <?php if ($edition): ?>
+            <input type="hidden" name="id_modification"
+                value="<?= h($idEdition) ?>">
+        <?php endif; ?>
 
         <label for="titre">Titre *</label>
-
-        <input type="text"
-               id="titre"
-               name="titre"
-               maxlength="200"
-               required>
-
+        <input id="titre" name="titre" maxlength="200"
+            value="<?= h($edition['titre'] ?? '') ?>" required>
 
         <label for="auteur">Auteur *</label>
-
-        <input type="text"
-               id="auteur"
-               name="auteur"
-               maxlength="150"
-               required>
-
+        <input id="auteur" name="auteur" maxlength="150"
+            value="<?= h($edition['auteur'] ?? '') ?>" required>
 
         <label for="isbn">ISBN *</label>
-
-        <input type="text"
-               id="isbn"
-               name="isbn"
-               maxlength="20"
-               required>
-
+        <input id="isbn" name="isbn" maxlength="20"
+            value="<?= h($edition['isbn'] ?? '') ?>" required>
 
         <label for="annee">Année de publication</label>
+        <input type="number" id="annee" name="annee_publication"
+            value="<?= h($edition['annee_publication'] ?? '') ?>">
 
-        <input type="number"
-               id="annee"
-               name="annee_publication">
-
-
-        <label for="exemplaires">Nombre d'exemplaires *</label>
-
-        <input type="number"
-               id="exemplaires"
-               name="nb_exemplaires"
-               min="0"
-               value="1"
-               required>
-
+        <label for="nb">Nombre d'exemplaires *</label>
+        <input type="number" id="nb" name="nb_exemplaires" min="0"
+            value="<?= h($edition['nb_exemplaires'] ?? 1) ?>" required>
 
         <label for="categories">Catégories *</label>
 
-        <select id="categories"
-                name="categories[]"
-                multiple
-                required>
+        <select id="categories" name="categories[]" multiple required>
 
-            <?php foreach ($categories as $categorie): ?>
-
-                <option value="<?= htmlspecialchars($categorie['id_categorie']) ?>">
-
-                    <?= htmlspecialchars($categorie['libelle']) ?>
-
+            <?php foreach ($categories as $c): ?>
+                <option value="<?= h($c['id_categorie']) ?>"
+                    <?= in_array((int)$c['id_categorie'], $categoriesEdition, true)
+                        ? 'selected' : '' ?>>
+                    <?= h($c['libelle']) ?>
                 </option>
-
             <?php endforeach; ?>
 
         </select>
 
-        <small>
-            Maintenez Ctrl pour selectionner plusieurs categories.
-        </small>
+        <button><?= $edition ? 'Modifier' : 'Ajouter' ?></button>
 
-        <br><br>
-
-        <button type="submit">Ajouter</button>
+        <?php if ($edition): ?>
+            <a href="ouvrages.php">Annuler</a>
+        <?php endif; ?>
 
     </form>
 
+    <h2>Liste des ouvrages</h2>
 
+    <?php if (!$ouvrages): ?>
+        <p class="no-result">Aucun ouvrage trouvé.</p>
+    <?php endif; ?>
 
     <table>
-
         <thead>
             <tr>
                 <th>ID</th>
@@ -297,36 +242,70 @@ $ouvrages = getOuvrages($pdo, $recherche);
                 <th>ISBN</th>
                 <th>Année</th>
                 <th>Exemplaires</th>
+                <th>Actions</th>
             </tr>
         </thead>
 
         <tbody>
 
-            <?php foreach ($ouvrages as $ouvrage): ?>
-
+            <?php foreach ($ouvrages as $o): ?>
                 <tr>
+                    <td><?= h($o['id_ouvrage']) ?></td>
+                    <td><?= h($o['titre']) ?></td>
+                    <td><?= h($o['auteur']) ?></td>
+                    <td><?= h($o['isbn']) ?></td>
+                    <td><?= h($o['annee_publication']) ?></td>
+                    <td><?= h($o['nb_exemplaires']) ?></td>
 
-                    <td><?= htmlspecialchars($ouvrage['id_ouvrage']) ?></td>
+                    <td>
+                        <a class="edit-btn"
+                            href="?modifier=<?= h($o['id_ouvrage']) ?>">
+                            Modifier
+                        </a>
 
-                    <td><?= htmlspecialchars($ouvrage['titre']) ?></td>
+                        <form method="POST" action="ouvrages.php"
+                            onsubmit="return confirm('Confirmer la suppression ?')">
 
-                    <td><?= htmlspecialchars($ouvrage['auteur']) ?></td>
+                            <input type="hidden" name="id_ouvrage"
+                                value="<?= h($o['id_ouvrage']) ?>">
 
-                    <td><?= htmlspecialchars($ouvrage['isbn']) ?></td>
+                            <input type="hidden" name="csrf_token"
+                                value="<?= h($_SESSION['csrf_token']) ?>">
 
-                    <td><?= htmlspecialchars($ouvrage['annee_publication'] ?? '') ?></td>
+                            <button name="supprimer" class="delete-btn">
+                                Supprimer
+                            </button>
 
-                    <td><?= htmlspecialchars($ouvrage['nb_exemplaires']) ?></td>
-
+                        </form>
+                    </td>
                 </tr>
-
             <?php endforeach; ?>
 
         </tbody>
+    </table>
 
+    <h2>Liste des catégories</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Catégorie</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <?php foreach ($categories as $c): ?>
+                <tr>
+                    <td><?= h($c['id_categorie']) ?></td>
+                    <td><?= h($c['libelle']) ?></td>
+                    <td><?= h($c['description'] ?? '') ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
     </table>
 
 </main>
-
 </body>
 </html>
