@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 
 require_once '../config/db.php';
 require_once '../data/fonctions.php';
+
 $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 
 $erreur = '';
@@ -20,12 +21,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $adherent = filter_input(INPUT_POST, 'id_adherent', FILTER_VALIDATE_INT);
     $ouvrage = filter_input(INPUT_POST, 'id_ouvrage', FILTER_VALIDATE_INT);
     $sortie = (string) filter_input(INPUT_POST, 'date_sortie');
-    $retour = (string) filter_input(INPUT_POST, 'date_retour_prevue');
+
+    $date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $sortie)
+        ? DateTimeImmutable::createFromFormat('!Y-m-d', $sortie)
+        : false;
+
+    $retour = ($date && $date->format('Y-m-d') === $sortie)
+        ? $date->modify('+14 days')->format('Y-m-d')
+        : null;
 
     if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
         $erreur = "Formulaire invalide.";
-    } elseif ($adherent <= 0 || $ouvrage <= 0 || !$sortie || !$retour || $retour < $sortie) {
-        $erreur = "Veuillez vérifier les informations du prêt.";
+
+    } elseif ($adherent <= 0 || $ouvrage <= 0 || !$retour) {
+        $erreur = "Informations du prêt invalides.";
+
     } else {
         try {
             ajouterPret($pdo, $adherent, $ouvrage, $sortie, $retour);
@@ -44,8 +54,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $adherents = getAdherents($pdo);
 $ouvrages = getOuvrages($pdo);
 $prets = getPrets($pdo);
-
-$_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 ?>
 
 <!DOCTYPE html>
@@ -63,13 +71,15 @@ $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 <main class="dashboard">
 
     <h1>Gestion des prêts</h1>
-<?php if ($message): ?>
-    <div class="success"><?= htmlspecialchars($message) ?></div>
-<?php endif; ?>
 
-<?php if ($erreur): ?>
-    <div class="erreurs"><?= htmlspecialchars($erreur) ?></div>
-<?php endif; ?>
+    <?php if ($message): ?>
+        <div class="success"><?= htmlspecialchars($message) ?></div>
+    <?php endif; ?>
+
+    <?php if ($erreur): ?>
+        <div class="erreurs"><?= htmlspecialchars($erreur) ?></div>
+    <?php endif; ?>
+
     <h2>Enregistrer un prêt</h2>
 
     <form method="POST" class="ouvrage-form">
@@ -77,42 +87,38 @@ $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
         <input type="hidden" name="csrf_token"
             value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
 
-        <label>Adhérent *</label>
+        <label for="adherent">Adhérent *</label>
 
-        <select name="id_adherent" required>
+        <select id="adherent" name="id_adherent" required>
             <option value="">Choisir un adhérent</option>
 
             <?php foreach ($adherents as $a): ?>
-
                 <option value="<?= htmlspecialchars($a['id_adherent']) ?>">
                     <?= htmlspecialchars($a['nom'].' '.$a['prenom']) ?>
                 </option>
-
             <?php endforeach; ?>
 
         </select>
 
-        <label>Ouvrage *</label>
+        <label for="ouvrage">Ouvrage *</label>
 
-        <select name="id_ouvrage" required>
+        <select id="ouvrage" name="id_ouvrage" required>
             <option value="">Choisir un ouvrage</option>
 
             <?php foreach ($ouvrages as $o): ?>
-
                 <option value="<?= htmlspecialchars($o['id_ouvrage']) ?>">
                     <?= htmlspecialchars($o['titre']) ?>
                 </option>
-
             <?php endforeach; ?>
 
         </select>
 
-        <label>Date de sortie *</label>
-        <input type="date" name="date_sortie"
-               value="<?= date('Y-m-d') ?>" required>
+        <label for="sortie">Date de sortie *</label>
 
-        <label>Date de retour prévue *</label>
-        <input type="date" name="date_retour_prevue" required>
+        <input type="date" id="sortie" name="date_sortie"
+            value="<?= date('Y-m-d') ?>" required>
+
+        <p>Durée du prêt : 14 jours.</p>
 
         <button type="submit">Enregistrer le prêt</button>
 
@@ -134,9 +140,9 @@ $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
                 <td><?= htmlspecialchars($p['date_retour_prevue']) ?></td>
             </tr>
         <?php endforeach; ?>
+
     </table>
 
 </main>
-
 </body>
 </html>
