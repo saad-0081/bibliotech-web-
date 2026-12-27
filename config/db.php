@@ -18,5 +18,6 @@ try {
 
 } catch (PDOException $e) {
     error_log($e->getMessage());
-    exit("Erreur de connexion à la base de données.");
+    http_response_code(503);
+    exit("Service temporairement indisponible.");
 }
