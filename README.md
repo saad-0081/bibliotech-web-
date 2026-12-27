@@ -135,3 +135,10 @@ docker compose down
 
 Développer une application simple, fonctionnelle et sécurisée
 pour faciliter la gestion quotidienne d'une médiathèque.
+## Rôles et comptes de l'export
+
+- Bibliothécaire : consultation, prêts, retours, ajout et modification des ouvrages et adhérents.
+- Responsable : en plus, suppressions et gestion des catégories.
+
+Après restauration de `data/export.sql` sur une base vide (à la place de schema.sql et data.sql) :
+`test@example.com` (responsable) et `bibliothecaire@test.local`, mot de passe `BiblioTest2026!`.

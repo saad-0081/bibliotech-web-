@@ -21,3 +21,9 @@ try {
     http_response_code(503);
     exit("Service temporairement indisponible.");
 }
+
+set_exception_handler(function (Throwable $e) {
+    error_log((string)$e);
+    http_response_code(500);
+    exit("Une erreur est survenue. Revenez à la page précédente et réessayez.");
+});

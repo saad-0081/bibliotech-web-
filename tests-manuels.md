@@ -37,5 +37,14 @@ T27	Arrêt de PostgreSQL	Message d'erreur simple	✅ Erreur technique masquée
 T28	Journalisation	Enregistrement dans errors.log	✅ Erreur journalisée
 T29	Protection des logs	Fichier inaccessible par URL	✅ Accès impossible
 T30	Export SQL	Génération et restauration de la sauvegarde	✅ Export restauré
-Conclusion à utiliser si tous les tests réussissent
-L'ensemble des tests fonctionnels et de sécurité a été validé. L'application BiblioTech fonctionne conformément aux fonctionnalités testées.
+
+## Nouveaux tests (à exécuter et à remplir)
+
+| ID | Cas testé | Résultat obtenu |
+|---|---|---|
+| T31 | Ajout, modification, suppression d'un adhérent | |
+| T32 | Ajout, modification, suppression d'une catégorie | |
+| T33 | Modification et suppression d'un prêt | |
+| T34 | Prêt sans exemplaire ou adhérent suspendu : refusé | |
+| T35 | Bibliothécaire : suppression et catégories refusées | |
+| T36 | Restauration de export.sql sur une base vide | |

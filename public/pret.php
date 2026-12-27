@@ -1,10 +1,5 @@
 <?php
-session_start();
-
-if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
-}
+require_once '../config/auth.php';
 
 require_once '../config/db.php';
 require_once '../data/fonctions.php';
@@ -22,6 +17,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
         $erreur = "Formulaire invalide.";
+
+    } elseif (isset($_POST['supprimer'])) {
+        if (!estResponsable()) retourner('pret.php', 'erreurs', 'Action réservée au responsable.');
+        $pdo->prepare("DELETE FROM pret WHERE id_pret=?")->execute([filter_input(INPUT_POST, 'id_pret', FILTER_VALIDATE_INT)]);
+        retourner('pret.php', 'success', 'Prêt supprimé.');
 
     } elseif (isset($_POST['retour'])) {
 
@@ -55,15 +55,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ? $date->modify('+14 days')->format('Y-m-d')
             : null;
 
-        if ($adherent <= 0 || $ouvrage <= 0 || !$retour) {
+        if ($adherent <= 0 || $ouvrage <= 0 || !$retour || $sortie > date('Y-m-d')) {
             $erreur = "Informations du pret invalides.";
         } else {
             try {
-                ajouterPret($pdo, $adherent, $ouvrage, $sortie, $retour);
-
-                $_SESSION['message_pret'] = "Pret enregistre avec succes.";
-                header('Location: pret.php', true, 303);
-                exit;
+                $id = filter_input(INPUT_POST, 'id_modification', FILTER_VALIDATE_INT) ?: null;
+                if (enregistrerPret($pdo, $adherent, $ouvrage, $sortie, $retour, $id)) {
+                    retourner('pret.php', 'success', 'Prêt enregistré.');
+                }
+                $erreur = "Prêt impossible : aucun exemplaire disponible ou adhérent suspendu.";
 
             } catch (PDOException $e) {
                 error_log($e->getMessage());
@@ -73,6 +73,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$idEdit = filter_input(INPUT_GET, 'modifier', FILTER_VALIDATE_INT);
+$edition = $idEdit ? getLigne($pdo, 'pret', $idEdit) : null;
 $adherents = getAdherents($pdo);
 $ouvrages = getOuvrages($pdo);
 
@@ -105,12 +107,15 @@ $prets = getPrets($pdo, !$historique);
         <div class="erreurs"><?= htmlspecialchars($erreur) ?></div>
     <?php endif; ?>
 
-    <h2>Enregistrer un pret</h2>
+    <?php afficherFlash(); ?>
+    <h2><?= $edition ? 'Modifier le prêt' : 'Enregistrer un prêt' ?></h2>
 
     <form method="POST" action="pret.php" class="ouvrage-form">
 
         <input type="hidden" name="csrf_token"
             value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
+
+        <input type="hidden" name="id_modification" value="<?= h($edition['id_pret'] ?? '') ?>">
 
         <label for="adherent">Adherent </label>
 
@@ -118,7 +123,7 @@ $prets = getPrets($pdo, !$historique);
             <option value="">Choisir un adherent</option>
 
             <?php foreach ($adherents as $a): ?>
-                <option value="<?= htmlspecialchars($a['id_adherent']) ?>">
+                <option value="<?= h($a['id_adherent']) ?>" <?= ($edition['id_adherent'] ?? null) == $a['id_adherent'] ? 'selected' : '' ?>>
                     <?= htmlspecialchars($a['nom'].' '.$a['prenom']) ?>
                 </option>
             <?php endforeach; ?>
@@ -131,7 +136,7 @@ $prets = getPrets($pdo, !$historique);
             <option value="">Choisir un ouvrage</option>
 
             <?php foreach ($ouvrages as $o): ?>
-                <option value="<?= htmlspecialchars($o['id_ouvrage']) ?>">
+                <option value="<?= h($o['id_ouvrage']) ?>" <?= ($edition['id_ouvrage'] ?? null) == $o['id_ouvrage'] ? 'selected' : '' ?>>
                     <?= htmlspecialchars($o['titre']) ?>
                 </option>
             <?php endforeach; ?>
@@ -141,11 +146,12 @@ $prets = getPrets($pdo, !$historique);
         <label for="sortie">Date de sortie </label>
 
         <input type="date" id="sortie" name="date_sortie"
-            value="<?= date('Y-m-d') ?>" required>
+            value="<?= h($edition['date_sortie'] ?? date('Y-m-d')) ?>" max="<?= date('Y-m-d') ?>" required>
 
         <p>Duree du pret : 14 jours.</p>
 
-        <button type="submit">Enregistrer le pret</button>
+        <button type="submit">Enregistrer le prêt</button>
+        <?php if ($edition): ?><a href="pret.php">Annuler</a><?php endif; ?>
 
     </form>
 
@@ -199,6 +205,13 @@ $prets = getPrets($pdo, !$historique);
 
                     <?php else: ?>
                         Retourne
+                    <?php endif; ?>
+                    <a class="edit-btn" href="?modifier=<?= h($p['id_pret']) ?>">Modifier</a>
+                    <?php if (estResponsable()): ?>
+                        <form method="POST" action="pret.php" onsubmit="return confirm('Supprimer ce prêt ?')">
+                            <?= champCsrf() ?><input type="hidden" name="id_pret" value="<?= h($p['id_pret']) ?>">
+                            <button name="supprimer" class="delete-btn">Supprimer</button>
+                        </form>
                     <?php endif; ?>
                 </td>
             </tr>

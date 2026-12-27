@@ -71,9 +71,56 @@ function supprimerOuvrage($pdo, $id) {
     $stmt->execute([$id]);
     return $stmt->rowCount() > 0;
 }
-function ajouterPret($pdo, $adherent, $ouvrage, $sortie, $retour) {
-    $stmt = $pdo->prepare("INSERT INTO pret (id_adherent, id_ouvrage, date_sortie, date_retour_prevue) VALUES (?,?,?,?)");
-    return $stmt->execute([$adherent, $ouvrage, $sortie, $retour]);
+// Crée un prêt, ou le modifie si $id est fourni. Retourne false si le prêt est impossible.
+function enregistrerPret($pdo, $adherent, $ouvrage, $sortie, $retour, $id = null) {
+    $pdo->beginTransaction();
+    try {
+        $ancien = null;
+        if ($id) {
+            $s = $pdo->prepare("SELECT * FROM pret WHERE id_pret=? FOR UPDATE");
+            $s->execute([$id]);
+            if (!($ancien = $s->fetch(PDO::FETCH_ASSOC))) { $pdo->rollBack(); return false; }
+        }
+        $s = $pdo->prepare("SELECT nb_exemplaires FROM ouvrage WHERE id_ouvrage=? FOR UPDATE");
+        $s->execute([$ouvrage]);
+        $total = $s->fetchColumn();
+        $s = $pdo->prepare("SELECT statut FROM adherent WHERE id_adherent=?");
+        $s->execute([$adherent]);
+        $statut = $s->fetchColumn();
+        $rendu = $ancien && $ancien['date_retour_reelle'];
+        $autreAdherent = !$ancien || $ancien['id_adherent'] != $adherent;
+
+        if ($total === false || $statut === false
+            || ($autreAdherent && $statut !== 'actif')
+            || (!$rendu && pretsEnCours($pdo, $ouvrage, $id) >= $total)) {
+            $pdo->rollBack();
+            return false;
+        }
+        $v = [$adherent, $ouvrage, $sortie, $retour];
+        if ($id) {
+            $v[] = $id;
+            $sql = "UPDATE pret SET id_adherent=?, id_ouvrage=?, date_sortie=?, date_retour_prevue=? WHERE id_pret=?";
+        } else {
+            $sql = "INSERT INTO pret (id_adherent, id_ouvrage, date_sortie, date_retour_prevue) VALUES (?,?,?,?)";
+        }
+        $pdo->prepare($sql)->execute($v);
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+}
+function pretsEnCours($pdo, $ouvrage, $sauf = null) {
+    $s = $pdo->prepare("SELECT COUNT(*) FROM pret WHERE id_ouvrage=? AND date_retour_reelle IS NULL AND id_pret<>?");
+    $s->execute([$ouvrage, $sauf ?? 0]);
+    return (int)$s->fetchColumn();
+}
+function getLigne($pdo, $table, $id) {
+    $cles = ['adherent' => 'id_adherent', 'categorie' => 'id_categorie', 'pret' => 'id_pret'];
+    $s = $pdo->prepare("SELECT * FROM $table WHERE {$cles[$table]}=?");
+    $s->execute([$id]);
+    return $s->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 function marquerRetour($pdo, $id) {
     $stmt = $pdo->prepare("UPDATE pret SET date_retour_reelle=CURRENT_DATE

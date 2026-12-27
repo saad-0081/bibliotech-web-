@@ -1,17 +1,8 @@
 <?php
-session_start();
-
-if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
-}
+require_once '../config/auth.php';
 
 require_once '../config/db.php';
 require_once '../data/fonctions.php';
-
-function h($valeur) {
-    return htmlspecialchars((string)$valeur, ENT_QUOTES, 'UTF-8');
-}
 
 $erreurs = [];
 $message = $_SESSION['message'] ?? '';
@@ -59,6 +50,7 @@ if ($post) {
     }
 
     if (isset($_POST['supprimer'])) {
+        if (!estResponsable()) retourner('ouvrages.php', 'erreurs', 'Action réservée au responsable.');
 
         $id = filter_var($_POST['id_ouvrage'] ?? '', FILTER_VALIDATE_INT);
 
@@ -103,6 +95,9 @@ if ($post) {
 
     if ($nb === false || $nb < 0 || $nb > 2147483647)
         $erreurs[] = "Nombre d'exemplaires invalide.";
+
+    if ($edition && $nb !== false && $nb < pretsEnCours($pdo, $idEdition))
+        $erreurs[] = "Moins d'exemplaires que de prêts en cours.";
 
     $idsValides = array_column($categories, 'id_categorie');
 
@@ -155,6 +150,7 @@ $ouvrages = getOuvrages($pdo, $recherche);
 <main class="dashboard">
 
     <h1>Gestion des ouvrages</h1>
+    <?php afficherFlash(); ?>
 
     <?php if ($message): ?>
         <div class="success"><?= h($message) ?></div>
@@ -272,9 +268,9 @@ $ouvrages = getOuvrages($pdo, $recherche);
                             <input type="hidden" name="csrf_token"
                                 value="<?= h($_SESSION['csrf_token']) ?>">
 
-                            <button name="supprimer" class="delete-btn">
+                            <?php if (estResponsable()): ?><button name="supprimer" class="delete-btn">
                                 Supprimer
-                            </button>
+                            </button><?php endif; ?>
 
                         </form>
                     </td>

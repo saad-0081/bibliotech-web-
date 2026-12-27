@@ -1,10 +1,5 @@
 <?php
-session_start();
-
-if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
-}
+require_once '../config/auth.php';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -12,10 +7,10 @@ if (!isset($_SESSION['user_id'])) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accueil - BiblioTech</title>
-    <link rel="stylesheet" href="/style.css?v=2">
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 
-<body cleass="dashboard-page">
+<body class="dashboard-page">
 
     <?php require 'header.php'; ?>
 
@@ -25,6 +20,7 @@ if (!isset($_SESSION['user_id'])) {
         
         <p>Application de gestion de mediatheque.</p>
 
+        <?php afficherFlash(); ?>
         <h2>Tableau de bord</h2>
 
         <div class="cards">

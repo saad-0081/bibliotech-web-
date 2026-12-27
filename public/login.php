@@ -7,13 +7,17 @@ if (isset($_SESSION['user_id'])) {
 require_once '../config/db.php';
 
 $erreur = '';
+$_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL) ?: '';
+    $mdp = (string)filter_input(INPUT_POST, 'password');
+    $valide = hash_equals($_SESSION['csrf_token'], (string)filter_input(INPUT_POST, 'csrf_token'));
     $stmt = $pdo->prepare("SELECT * FROM utilisateur WHERE email = ?");
-    $stmt->execute([$_POST['email']]);
+    $stmt->execute([$email]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if ($user && password_verify($_POST['password'], $user['mot_de_passe'])) {
+    if ($valide && $user && password_verify($mdp, $user['mot_de_passe'])) {
         session_regenerate_id(true);
         $_SESSION['user_id'] = $user['id_utilisateur'];
         $_SESSION['role'] = $user['role'];
@@ -22,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $erreur = "email or mode passe incorretct";
+    $erreur = "E-mail ou mot de passe incorrect.";
 }
 ?>
 
@@ -32,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion - BiblioTech</title>
-    <link rel="stylesheet" href="/style.css?v=2">
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body class="login-page">
 
@@ -45,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form method="POST">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
             <label for="email">Adresse email</label>
             <input type="email" id="email" name="email" required>
 
