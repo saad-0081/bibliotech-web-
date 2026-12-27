@@ -31,6 +31,7 @@ services:
       - ./public:/var/www/html
       - ./config:/var/www/config
       - ./data:/var/www/data 
+      - ./logs:/var/www/logs
 
 volumes:
   postgres_data:
