@@ -16,7 +16,7 @@ $adherents = getAdherents($pdo);
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Liste des adhérents</title>
+    <title>Liste des adherents</title>
     <link rel="stylesheet" href="/style.css?v=2">
 </head>
 
