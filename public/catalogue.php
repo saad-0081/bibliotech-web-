@@ -79,23 +79,31 @@ final class OuvrageRepository
         $ouvrages = [];
 
         foreach ($lignes as $ligne) {
-            // Le schéma initial ne contient que des livres.
-            $type = strtolower($ligne['type_ouvrage'] ?? 'livre');
-            $commun = [
-                (int) $ligne['id_ouvrage'],
-                $ligne['titre'],
-                $ligne['auteur'],
-                $ligne['annee_publication'] === null ? null : (int) $ligne['annee_publication'],
-                (int) $ligne['nb_exemplaires'],
-            ];
-
-            if ($type === 'dvd') {
-                $ouvrages[] = new Dvd(...$commun, dureeMinutes: (int) $ligne['duree_minutes']);
-            } elseif ($type === 'livre') {
-                $ouvrages[] = new Livre(...$commun, isbn: $ligne['isbn']);
+            $ouvrage = $this->hydrater($ligne);
+            if ($ouvrage !== null) {
+                $ouvrages[] = $ouvrage;
             }
         }
         return $ouvrages;
+    }
+
+    private function hydrater(array $ligne): ?Ouvrage
+    {
+        // Le schéma initial ne contient que des livres.
+        $type = strtolower($ligne['type_ouvrage'] ?? 'livre');
+        $commun = [
+            (int) $ligne['id_ouvrage'],
+            $ligne['titre'],
+            $ligne['auteur'],
+            $ligne['annee_publication'] === null ? null : (int) $ligne['annee_publication'],
+            (int) $ligne['nb_exemplaires'],
+        ];
+
+        return match ($type) {
+            'livre' => new Livre(...$commun, isbn: $ligne['isbn']),
+            'dvd' => new Dvd(...$commun, dureeMinutes: (int) $ligne['duree_minutes']),
+            default => null,
+        };
     }
 }
 
