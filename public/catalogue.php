@@ -156,7 +156,13 @@ if (!is_string($saisie) || !mb_check_encoding($saisie, 'UTF-8') || str_contains(
     || mb_strlen($recherche) > 200) {
     $erreur = 'Saisissez un titre ou un auteur de 200 caractères maximum.';
 } else {
-    $ouvrages = $repository->rechercher($recherche);
+    try {
+        $ouvrages = $repository->rechercher($recherche);
+    } catch (PDOException $exception) {
+        error_log('Recherche dans le catalogue — code ' . $exception->getCode());
+        http_response_code(503);
+        $erreur = 'Le catalogue est temporairement indisponible. Réessayez dans un instant.';
+    }
 }
 ?>
 <!DOCTYPE html>
