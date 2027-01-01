@@ -118,9 +118,18 @@ final class OuvrageRepository
     }
 }
 
-$recherche = trim((string) filter_input(INPUT_GET, 'recherche'));
+$saisie = filter_input(INPUT_GET, 'recherche') ?? '';
+$recherche = is_string($saisie) ? trim((string) preg_replace('/\s+/u', ' ', $saisie)) : '';
 $repository = new OuvrageRepository($pdo);
-$ouvrages = $repository->rechercher($recherche);
+$erreur = '';
+$ouvrages = [];
+
+if (!is_string($saisie) || !mb_check_encoding($saisie, 'UTF-8') || str_contains($saisie, "\0")
+    || mb_strlen($recherche) > 200) {
+    $erreur = 'Saisissez un titre ou un auteur de 200 caractères maximum.';
+} else {
+    $ouvrages = $repository->rechercher($recherche);
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -136,7 +145,7 @@ $ouvrages = $repository->rechercher($recherche);
     <h1>Catalogue des ouvrages</h1>
 
     <form method="get" action="catalogue.php" class="search-form" role="search">
-        <input type="search" name="recherche" value="<?= h($recherche) ?>"
+        <input type="search" maxlength="200" name="recherche" value="<?= h($recherche) ?>"
                placeholder="Rechercher par titre ou auteur" aria-label="Titre ou auteur">
         <button type="submit">Rechercher</button>
         <a href="catalogue.php">Réinitialiser</a>
@@ -146,7 +155,9 @@ $ouvrages = $repository->rechercher($recherche);
         <p class="erreurs" role="alert">Certaines fiches sont incomplètes et ne peuvent pas être affichées.</p>
     <?php endif; ?>
 
-    <?php if (!$ouvrages && !$repository->getFichesInvalides()): ?>
+    <?php if ($erreur !== ''): ?>
+        <p class="erreurs" role="alert"><?= h($erreur) ?></p>
+    <?php elseif (!$ouvrages && !$repository->getFichesInvalides()): ?>
         <p class="no-result" role="status">Aucun ouvrage trouvé.</p>
     <?php elseif ($ouvrages): ?>
         <table>
