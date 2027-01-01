@@ -45,7 +45,11 @@ final class Livre extends Ouvrage
     }
 
     public function getType(): string { return 'Livre'; }
-    public function getDetail(): string { return $this->isbn; }
+    public function getDetail(): string
+    {
+        $prefixe = str_starts_with($this->isbn, 'TEST') ? 'Réf. ' : 'ISBN ';
+        return $prefixe . $this->isbn;
+    }
     public function getDureePret(): int { return 21; }
 }
 
@@ -197,9 +201,9 @@ if (!is_string($saisie) || !mb_check_encoding($saisie, 'UTF-8') || str_contains(
                     <th>Titre</th>
                     <th>Auteur</th>
                     <th>Type</th>
-                    <th>ISBN ou durée</th>
+                    <th>Référence ou durée</th>
                     <th>Année</th>
-                    <th>Exemplaires</th>
+                    <th>Exemplaires au total</th>
                     <th>Durée du prêt</th>
                 </tr>
             </thead>
