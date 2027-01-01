@@ -123,6 +123,25 @@ final class OuvrageRepository
     }
 }
 
+// Échapper chaque fragment avant d'ajouter le balisage de surlignage.
+function surligner(string $texte, string $mot): string
+{
+    if ($mot === '') {
+        return h($texte);
+    }
+    $motif = '/(' . preg_quote($mot, '/') . ')/iu';
+    $parties = preg_split($motif, $texte, -1, PREG_SPLIT_DELIM_CAPTURE);
+    if ($parties === false) {
+        return h($texte);
+    }
+
+    $html = '';
+    foreach ($parties as $index => $partie) {
+        $html .= $index % 2 === 1 ? '<mark>' . h($partie) . '</mark>' : h($partie);
+    }
+    return $html;
+}
+
 $saisie = filter_input(INPUT_GET, 'recherche') ?? '';
 $recherche = is_string($saisie) ? trim((string) preg_replace('/\s+/u', ' ', $saisie)) : '';
 $repository = new OuvrageRepository($pdo);
@@ -188,8 +207,8 @@ if (!is_string($saisie) || !mb_check_encoding($saisie, 'UTF-8') || str_contains(
             <?php foreach ($ouvrages as $ouvrage): ?>
                 <tr>
                     <td><?= h($ouvrage->getId()) ?></td>
-                    <td><?= h($ouvrage->getTitre()) ?></td>
-                    <td><?= h($ouvrage->getAuteur()) ?></td>
+                    <td><?= surligner($ouvrage->getTitre(), $recherche) ?></td>
+                    <td><?= surligner($ouvrage->getAuteur(), $recherche) ?></td>
                     <td><?= h($ouvrage->getType()) ?></td>
                     <td><?= h($ouvrage->getDetail()) ?></td>
                     <td><?= h($ouvrage->getAnnee() ?? '—') ?></td>
