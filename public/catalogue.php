@@ -68,7 +68,11 @@ final class Dvd extends Ouvrage
 
 final class OuvrageRepository
 {
+    private int $fichesInvalides = 0;
+
     public function __construct(private PDO $pdo) {}
+
+    public function getFichesInvalides(): int { return $this->fichesInvalides; }
 
     /** @return Ouvrage[] */
     public function rechercher(string $recherche): array
@@ -77,9 +81,16 @@ final class OuvrageRepository
         $motif = addcslashes($recherche, '%_\\');
         $lignes = getOuvrages($this->pdo, $motif);
         $ouvrages = [];
+        $this->fichesInvalides = 0;
 
         foreach ($lignes as $ligne) {
-            $ouvrage = $this->hydrater($ligne);
+            try {
+                $ouvrage = $this->hydrater($ligne);
+            } catch (InvalidArgumentException $erreur) {
+                $this->fichesInvalides++;
+                error_log('Ouvrage ' . $ligne['id_ouvrage'] . ' — ' . $erreur->getMessage());
+                continue;
+            }
             if ($ouvrage !== null) {
                 $ouvrages[] = $ouvrage;
             }
@@ -100,8 +111,8 @@ final class OuvrageRepository
         ];
 
         return match ($type) {
-            'livre' => new Livre(...$commun, isbn: $ligne['isbn']),
-            'dvd' => new Dvd(...$commun, dureeMinutes: (int) $ligne['duree_minutes']),
+            'livre' => new Livre(...$commun, isbn: $ligne['isbn'] ?? ''),
+            'dvd' => new Dvd(...$commun, dureeMinutes: (int) ($ligne['duree_minutes'] ?? 0)),
             default => null,
         };
     }
@@ -131,9 +142,13 @@ $ouvrages = $repository->rechercher($recherche);
         <a href="catalogue.php">Réinitialiser</a>
     </form>
 
-    <?php if (!$ouvrages): ?>
+    <?php if ($repository->getFichesInvalides() > 0): ?>
+        <p class="erreurs" role="alert">Certaines fiches sont incomplètes et ne peuvent pas être affichées.</p>
+    <?php endif; ?>
+
+    <?php if (!$ouvrages && !$repository->getFichesInvalides()): ?>
         <p class="no-result" role="status">Aucun ouvrage trouvé.</p>
-    <?php else: ?>
+    <?php elseif ($ouvrages): ?>
         <table>
             <thead>
                 <tr>
