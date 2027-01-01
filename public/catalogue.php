@@ -95,6 +95,11 @@ final class OuvrageRepository
                 $ouvrages[] = $ouvrage;
             }
         }
+
+        usort($ouvrages, static function (Ouvrage $a, Ouvrage $b): int {
+            $ordre = strnatcmp(mb_strtolower($a->getTitre()), mb_strtolower($b->getTitre()));
+            return $ordre ?: $a->getId() <=> $b->getId();
+        });
         return $ouvrages;
     }
 
