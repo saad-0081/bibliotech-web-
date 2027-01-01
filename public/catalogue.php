@@ -163,8 +163,14 @@ if (!is_string($saisie) || !mb_check_encoding($saisie, 'UTF-8') || str_contains(
     <?php if ($erreur !== ''): ?>
         <p class="erreurs" role="alert"><?= h($erreur) ?></p>
     <?php elseif (!$ouvrages && !$repository->getFichesInvalides()): ?>
-        <p class="no-result" role="status">Aucun ouvrage trouvé.</p>
+        <p class="no-result" role="status">Aucun ouvrage trouvé.
+            <?php if ($recherche !== ''): ?>Essayez un autre titre ou un autre auteur.<?php endif; ?>
+        </p>
     <?php elseif ($ouvrages): ?>
+        <p id="resultats" role="status">
+            <?= count($ouvrages) ?> <?= count($ouvrages) === 1 ? 'ouvrage trouvé' : 'ouvrages trouvés' ?>
+            <?php if ($recherche !== ''): ?>pour « <?= h($recherche) ?> »<?php endif; ?>
+        </p>
         <table>
             <thead>
                 <tr>
