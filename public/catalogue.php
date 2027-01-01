@@ -1,0 +1,160 @@
+<?php
+declare(strict_types=1);
+
+// US-01 — Consulter le catalogue avec la session et la connexion existantes.
+require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../data/fonctions.php';
+
+abstract class Ouvrage
+{
+    public function __construct(
+        private int $id,
+        private string $titre,
+        private string $auteur,
+        private ?int $annee,
+        private int $nbExemplaires
+    ) {
+        if ($id < 1 || trim($titre) === '' || trim($auteur) === '' || $nbExemplaires < 0) {
+            throw new InvalidArgumentException('Fiche ouvrage invalide.');
+        }
+    }
+
+    public function getId(): int { return $this->id; }
+    public function getTitre(): string { return $this->titre; }
+    public function getAuteur(): string { return $this->auteur; }
+    public function getAnnee(): ?int { return $this->annee; }
+    public function getNbExemplaires(): int { return $this->nbExemplaires; }
+
+    abstract public function getType(): string;
+    abstract public function getDetail(): string;
+    abstract public function getDureePret(): int;
+}
+
+final class Livre extends Ouvrage
+{
+    public function __construct(
+        int $id, string $titre, string $auteur, ?int $annee, int $nbExemplaires,
+        private string $isbn
+    ) {
+        parent::__construct($id, $titre, $auteur, $annee, $nbExemplaires);
+        // La base de démonstration contient encore les références TEST001 à TEST020.
+        if (trim($isbn) === '') {
+            throw new InvalidArgumentException('Référence du livre manquante.');
+        }
+    }
+
+    public function getType(): string { return 'Livre'; }
+    public function getDetail(): string { return $this->isbn; }
+    public function getDureePret(): int { return 21; }
+}
+
+final class Dvd extends Ouvrage
+{
+    public function __construct(
+        int $id, string $titre, string $auteur, ?int $annee, int $nbExemplaires,
+        private int $dureeMinutes
+    ) {
+        parent::__construct($id, $titre, $auteur, $annee, $nbExemplaires);
+        if ($dureeMinutes <= 0) {
+            throw new InvalidArgumentException('Durée du DVD invalide.');
+        }
+    }
+
+    public function getType(): string { return 'DVD'; }
+    public function getDetail(): string { return $this->dureeMinutes . ' min'; }
+    public function getDureePret(): int { return 7; }
+}
+
+final class OuvrageRepository
+{
+    public function __construct(private PDO $pdo) {}
+
+    /** @return Ouvrage[] */
+    public function rechercher(string $recherche): array
+    {
+        // Réutiliser la requête préparée du projet. Les caractères % et _ sont recherchés tels quels.
+        $motif = addcslashes($recherche, '%_\\');
+        $lignes = getOuvrages($this->pdo, $motif);
+        $ouvrages = [];
+
+        foreach ($lignes as $ligne) {
+            // Le schéma initial ne contient que des livres.
+            $type = strtolower($ligne['type_ouvrage'] ?? 'livre');
+            $commun = [
+                (int) $ligne['id_ouvrage'],
+                $ligne['titre'],
+                $ligne['auteur'],
+                $ligne['annee_publication'] === null ? null : (int) $ligne['annee_publication'],
+                (int) $ligne['nb_exemplaires'],
+            ];
+
+            if ($type === 'dvd') {
+                $ouvrages[] = new Dvd(...$commun, dureeMinutes: (int) $ligne['duree_minutes']);
+            } elseif ($type === 'livre') {
+                $ouvrages[] = new Livre(...$commun, isbn: $ligne['isbn']);
+            }
+        }
+        return $ouvrages;
+    }
+}
+
+$recherche = trim((string) filter_input(INPUT_GET, 'recherche'));
+$repository = new OuvrageRepository($pdo);
+$ouvrages = $repository->rechercher($recherche);
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalogue - BiblioTech</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dashboard-page">
+<?php require __DIR__ . '/header.php'; ?>
+<main class="dashboard">
+    <h1>Catalogue des ouvrages</h1>
+
+    <form method="get" action="catalogue.php" class="search-form" role="search">
+        <input type="search" name="recherche" value="<?= h($recherche) ?>"
+               placeholder="Rechercher par titre ou auteur" aria-label="Titre ou auteur">
+        <button type="submit">Rechercher</button>
+        <a href="catalogue.php">Réinitialiser</a>
+    </form>
+
+    <?php if (!$ouvrages): ?>
+        <p class="no-result" role="status">Aucun ouvrage trouvé.</p>
+    <?php else: ?>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Titre</th>
+                    <th>Auteur</th>
+                    <th>Type</th>
+                    <th>ISBN ou durée</th>
+                    <th>Année</th>
+                    <th>Exemplaires</th>
+                    <th>Durée du prêt</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($ouvrages as $ouvrage): ?>
+                <tr>
+                    <td><?= h($ouvrage->getId()) ?></td>
+                    <td><?= h($ouvrage->getTitre()) ?></td>
+                    <td><?= h($ouvrage->getAuteur()) ?></td>
+                    <td><?= h($ouvrage->getType()) ?></td>
+                    <td><?= h($ouvrage->getDetail()) ?></td>
+                    <td><?= h($ouvrage->getAnnee() ?? '—') ?></td>
+                    <td><?= h($ouvrage->getNbExemplaires()) ?></td>
+                    <td><?= h($ouvrage->getDureePret()) ?> jours</td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</main>
+</body>
+</html>
