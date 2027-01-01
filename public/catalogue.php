@@ -166,6 +166,13 @@ if (!is_string($saisie) || !mb_check_encoding($saisie, 'UTF-8') || str_contains(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catalogue - BiblioTech</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        .catalogue { overflow-x: auto; }
+        .catalogue table { min-width: 850px; }
+        .catalogue td { overflow-wrap: anywhere; }
+        .catalogue mark { background: #ffe3a6; color: #143d33; }
+        .search-form input { min-width: 0; }
+    </style>
 </head>
 <body class="dashboard-page">
 <?php require __DIR__ . '/header.php'; ?>
@@ -194,34 +201,36 @@ if (!is_string($saisie) || !mb_check_encoding($saisie, 'UTF-8') || str_contains(
             <?= count($ouvrages) ?> <?= count($ouvrages) === 1 ? 'ouvrage trouvé' : 'ouvrages trouvés' ?>
             <?php if ($recherche !== ''): ?>pour « <?= h($recherche) ?> »<?php endif; ?>
         </p>
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Titre</th>
-                    <th>Auteur</th>
-                    <th>Type</th>
-                    <th>Référence ou durée</th>
-                    <th>Année</th>
-                    <th>Exemplaires au total</th>
-                    <th>Durée du prêt</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($ouvrages as $ouvrage): ?>
-                <tr>
-                    <td><?= h($ouvrage->getId()) ?></td>
-                    <td><?= surligner($ouvrage->getTitre(), $recherche) ?></td>
-                    <td><?= surligner($ouvrage->getAuteur(), $recherche) ?></td>
-                    <td><?= h($ouvrage->getType()) ?></td>
-                    <td><?= h($ouvrage->getDetail()) ?></td>
-                    <td><?= h($ouvrage->getAnnee() ?? '—') ?></td>
-                    <td><?= h($ouvrage->getNbExemplaires()) ?></td>
-                    <td><?= h($ouvrage->getDureePret()) ?> jours</td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div class="catalogue" role="region" aria-label="Résultats du catalogue" tabindex="0">
+            <table aria-describedby="resultats">
+                <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Titre</th>
+                        <th scope="col">Auteur</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Référence ou durée</th>
+                        <th scope="col">Année</th>
+                        <th scope="col">Exemplaires au total</th>
+                        <th scope="col">Durée du prêt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($ouvrages as $ouvrage): ?>
+                    <tr>
+                        <td><?= h($ouvrage->getId()) ?></td>
+                        <td><?= surligner($ouvrage->getTitre(), $recherche) ?></td>
+                        <td><?= surligner($ouvrage->getAuteur(), $recherche) ?></td>
+                        <td><?= h($ouvrage->getType()) ?></td>
+                        <td><?= h($ouvrage->getDetail()) ?></td>
+                        <td><?= h($ouvrage->getAnnee() ?? '—') ?></td>
+                        <td><?= h($ouvrage->getNbExemplaires()) ?></td>
+                        <td><?= h($ouvrage->getDureePret()) ?> jours</td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php endif; ?>
 </main>
 </body>
